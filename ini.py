@@ -5,8 +5,6 @@ import os
 
 load_dotenv('.env')  # Carga el archivo .env en las variables de entorno
 
-valor = os.getenv("USERNAME")
-
 # Crear sesión con manejo automático de cookies
 session = requests.Session()
 
@@ -44,4 +42,4 @@ patch_headers = {
 patch_response = session.patch(patch_url, json=patch_data, headers=patch_headers)
 
 print("PATCH status:", patch_response.status_code)
-# print("Respuesta:", patch_response.json())
+print("Respuesta:", patch_response.json())
