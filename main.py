@@ -1,30 +1,45 @@
-from bs4 import BeautifulSoup
 from dotenv import load_dotenv
-from os import getenv as env
 from login import login
-import sys
+from sys import argv
+from os import getenv as env
+from read import read
 
 
 load_dotenv('.env')
 
-# attr_id = 152908
-# edit_url = f"{base_url}/es-es/admin/layers/attribute/{attr_id}/change/"
-
 # 1. Iniciar sesión
 session = login()
-print(session)
+# print(session)
 
-# 2. Consultar conjunto de datos
-dataset = sys.argv[1]
-attributes_url = f"{env("IDE")}/api/v2/datasets/{dataset}/attribute_set/"
-print(attributes_url)
-
+# 2. Consultar conjunto de datos en la IDE
+dataset_id = argv[1]
+attributes_url = f"{env("IDE")}/api/v2/datasets/{dataset_id}/attribute_set/"
 resp = session.get(attributes_url)
-attributes = resp.json()["attributes"]
 
-for attr in attributes:
+# 3. Leer diccionario de datos en local
+diccionario_file = argv[2]
+diccionario = read(diccionario_file)
+
+print(diccionario)
+
+no_encontrados = []
+for attr in resp.json()["attributes"]:
   attr_pk = attr["pk"]
-  print(f"{attr_pk}: {attr["attribute"]}")
+  attr_col = attr["attribute"]
+  print(f"{attr_pk} - {attr_col}")
+
+  valor = diccionario.get(attr_col)
+  if valor is not None:
+    print(valor)
+    # attr_id = 152908
+    edit_url = f"{env("IDE")}/es-es/admin/layers/attribute/{attr_pk}/change/"
+    print(edit_url)
+  else:
+    no_encontrados.append(attr_col)
+
+print(no_encontrados)
+
+
 
 # # Obtener CSRF desde el formulario de edición del atributo
 # edit_page = session.get(edit_url)
