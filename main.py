@@ -3,7 +3,7 @@ from login import login, getCsrfToken
 from sys import argv
 from os import getenv as env
 from read import read
-from datetime import datetime
+from utils import acomodarEdicion
 
 
 load_dotenv('.env')
@@ -28,18 +28,20 @@ diccionario = read(diccionario_file)
 #   attr_col = attr["attribute"]
 #   print(f"{attr_pk} - {attr_col}")
 
-#   valor = diccionario.get(attr_col)
-#   if valor is not None:
-#     print(valor)
+#   en_diccionario = diccionario.get(attr_col)
+#   if en_diccionario is not None:
+#     print(f"Cambiando: {en_diccionario}")
 #     # attr_id = 152908
 #     edit_url = f"{env("IDE")}/es-es/admin/layers/attribute/{attr_pk}/change/"
-#     print(edit_url)
 #   else:
 #     no_encontrados.append(attr_col)
 
 # print(no_encontrados)
 
-attr = resp.json()["attributes"][0]
+# attr = resp.json()["attributes"][0]
+attr = next((item for item in resp.json()["attributes"] if item.get('pk') == 152120), None)
+print(attr)
+print()
 attr_pk = attr["pk"]
 attr_col = attr["attribute"]
 edit_url = f"{env("IDE")}/es-es/admin/layers/attribute/{attr_pk}/change/"
@@ -48,37 +50,9 @@ edit_url = f"{env("IDE")}/es-es/admin/layers/attribute/{attr_pk}/change/"
 # Obtener CSRF desde el formulario de edición del atributo
 csrf_token = getCsrfToken(session.get(edit_url))
 print(csrf_token)
-print(attr)
-print()
 
 # Enviar POST con datos modificados
-dt = datetime.strptime(attr["last_stats_updated"], "%Y-%m-%dT%H:%M:%S.%fZ")
-data = {
-  "csrfmiddlewaretoken": csrf_token,
-  "dataset": dataset_id,
-  "attribute": attr_col,
-  "description": diccionario.get(attr_col)["Descripción"],
-  "attribute_label": diccionario.get(attr_col)["Alias"],
-  "attribute_type": attr["attribute_type"],
-  # "visible": true,
-  "visible": "on" if attr["visible"] else "off",
-  "display_order": attr["display_order"],
-  "featureinfo_type": attr["featureinfo_type"],
-  "count": attr["count"],
-  "min": attr["min"],
-  "max": attr["max"],
-  "average": attr["average"],
-  "median": attr["median"],
-  "stddev": attr["stddev"],
-  "sum": attr["sum"],
-  "unique_values": attr["unique_values"],
-  # "last_stats_updated": "2025-07-07T20:20:09Z"
-  "last_stats_updated_0": dt.strftime("%d-%m-%Y"),
-  "last_stats_updated_1": dt.strftime("%H:%M:%S"),
-  "initial-last_stats_updated_0": dt.strftime("%d-%m-%Y"),
-  "initial-last_stats_updated_1": dt.strftime("%H:%M:%S"),
-  "_continue": "Guardar+y+continuar+editando"
-}
+data = acomodarEdicion(csrf_token, dataset_id, attr, diccionario.get(attr_col))
 print(data)
 headers = { "Referer": edit_url }
 
