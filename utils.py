@@ -1,4 +1,18 @@
+from dotenv import load_dotenv
+from os import getenv as env
 from datetime import datetime
+
+load_dotenv('.env')
+ide = env("IDE")
+
+def urlLogin():
+  return f'{ide}/account/login/'
+
+def urlAttributes(dataset_id):
+  return f'{ide}/api/v2/datasets/{dataset_id}/attribute_set/'
+
+def urlEdit(attr_pk):
+  return f'{ide}/es-es/admin/layers/attribute/{attr_pk}/change/'
 
 def acomodarEdicion(csrf_token, dataset_id, attr, diccionario):
   dt = datetime.strptime(attr["last_stats_updated"][0:10], "%Y-%m-%d")

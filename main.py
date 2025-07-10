@@ -1,12 +1,8 @@
-from dotenv import load_dotenv
 from login import login, getCsrfToken
 from sys import argv
-from os import getenv as env
 from read import read
-from utils import acomodarEdicion
+from utils import urlAttributes, urlEdit, acomodarEdicion
 
-
-load_dotenv('.env')
 
 # 1. Iniciar sesión
 session = login()
@@ -14,23 +10,25 @@ session = login()
 
 # 2. Consultar conjunto de datos en la IDE
 dataset_id = argv[1]
-attributes_url = f"{env("IDE")}/api/v2/datasets/{dataset_id}/attribute_set/"
-resp = session.get(attributes_url)
+resp = session.get(urlAttributes(dataset_id))
 
 # 3. Leer diccionario de datos en local
 diccionario_file = argv[2]
 diccionario = read(diccionario_file)
 
 no_encontrados = []
-for attr in resp.json()["attributes"]:
+contador = 0
+attributes = resp.json()["attributes"]
+for attr in attributes:
   attr_pk = attr["pk"]
   attr_col = attr["attribute"]
-  print(f"{attr_pk} - {attr_col}")
+  contador+=1
+  print(f"{contador} de {len(attributes)}: {attr_pk} - {attr_col}")
 
   en_diccionario = diccionario.get(attr_col)
   if en_diccionario is not None:
-    print("Cambiando...")
-    edit_url = f"{env("IDE")}/es-es/admin/layers/attribute/{attr_pk}/change/"
+    print("Encontrado en el diccionario. Cambiando...")
+    edit_url = urlEdit(attr_pk)
 
     # Obtener CSRF desde el formulario de edición del atributo
     csrf_token = getCsrfToken(session.get(edit_url))
@@ -39,10 +37,9 @@ for attr in resp.json()["attributes"]:
     # Enviar POST con datos modificados
     data = acomodarEdicion(csrf_token, dataset_id, attr, diccionario.get(attr_col))
     print(data)
-    headers = { "Referer": edit_url }
 
-    post = session.post(edit_url, data=data, headers=headers)
-    print(f"Atributo {attr_pk}: ({post.status_code}) - {post.url}\n\n\n")
+    post = session.post(edit_url, data=data, headers={ "Referer": edit_url })
+    print(f"Atributo {attr_pk}, respuesta: ({post.status_code}) - {post.url}\n\n")
   else:
     no_encontrados.append(attr_col)
 
