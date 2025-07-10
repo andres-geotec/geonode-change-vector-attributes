@@ -1,10 +1,6 @@
-from dotenv import load_dotenv
 from bs4 import BeautifulSoup
 import requests
-from utils import urlLogin
-from os import getenv as env
-
-load_dotenv('.env')
+from utils import urlLogin, credentials
 
 def getCsrfToken(page):
   # page = session.get(url)
@@ -26,8 +22,7 @@ def login():
   # Login
   payload = {
     "csrfmiddlewaretoken": csrf_token,
-    "login": env("USERNAME"),
-    "password": env("PASSWORD"),
+    **credentials,
     "next": "/"
   }
 

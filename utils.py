@@ -4,6 +4,10 @@ from datetime import datetime
 
 load_dotenv('.env')
 ide = env("IDE")
+credentials = {
+  "login": env("USERNAME"),
+  "password": env("PASSWORD"),
+}
 
 def urlLogin():
   return f'{ide}/account/login/'

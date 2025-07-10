@@ -27,20 +27,19 @@ for attr in attributes:
 
   en_diccionario = diccionario.get(attr_col)
   if en_diccionario is not None:
-    print("Encontrado en el diccionario. Cambiando...")
-    edit_url = urlEdit(attr_pk)
-
     # Obtener CSRF desde el formulario de edición del atributo
+    print("Encontrado en el diccionario. Obteniendo permiso de edición...")
+    edit_url = urlEdit(attr_pk)
     csrf_token = getCsrfToken(session.get(edit_url))
     # print(csrf_token)
 
     # Enviar POST con datos modificados
     data = acomodarEdicion(csrf_token, dataset_id, attr, diccionario.get(attr_col))
-    print(data)
-
+    # print(data)
+    print("E D I T A N D O...")
     post = session.post(edit_url, data=data, headers={ "Referer": edit_url })
     print(f"Atributo {attr_pk}, respuesta: ({post.status_code}) - {post.url}\n\n")
   else:
     no_encontrados.append(attr_col)
 
-print(f"Atributos no entontredos: {no_encontrados.join(', ')}")
+print(f"Atributos no entontredos: {', '.join(no_encontrados)}")
