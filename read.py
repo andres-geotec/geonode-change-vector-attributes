@@ -1,8 +1,9 @@
 from pandas import read_excel
+from os.path import join as join_path
 
 def read(file):
   # Ruta al Excel
-  EXCEL_PATH = f"./data/{file}"
+  EXCEL_PATH = join_path(".", "data", file)
 
   # Leer Excel
   df = read_excel(

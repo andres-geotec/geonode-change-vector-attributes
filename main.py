@@ -1,8 +1,9 @@
 from dotenv import load_dotenv
-from login import login
+from login import login, getCsrfToken
 from sys import argv
 from os import getenv as env
 from read import read
+from datetime import datetime
 
 
 load_dotenv('.env')
@@ -20,64 +21,67 @@ resp = session.get(attributes_url)
 diccionario_file = argv[2]
 diccionario = read(diccionario_file)
 
-print(diccionario)
 
-no_encontrados = []
-for attr in resp.json()["attributes"]:
-  attr_pk = attr["pk"]
-  attr_col = attr["attribute"]
-  print(f"{attr_pk} - {attr_col}")
+# no_encontrados = []
+# for attr in resp.json()["attributes"]:
+#   attr_pk = attr["pk"]
+#   attr_col = attr["attribute"]
+#   print(f"{attr_pk} - {attr_col}")
 
-  valor = diccionario.get(attr_col)
-  if valor is not None:
-    print(valor)
-    # attr_id = 152908
-    edit_url = f"{env("IDE")}/es-es/admin/layers/attribute/{attr_pk}/change/"
-    print(edit_url)
-  else:
-    no_encontrados.append(attr_col)
+#   valor = diccionario.get(attr_col)
+#   if valor is not None:
+#     print(valor)
+#     # attr_id = 152908
+#     edit_url = f"{env("IDE")}/es-es/admin/layers/attribute/{attr_pk}/change/"
+#     print(edit_url)
+#   else:
+#     no_encontrados.append(attr_col)
 
-print(no_encontrados)
+# print(no_encontrados)
 
+attr = resp.json()["attributes"][0]
+attr_pk = attr["pk"]
+attr_col = attr["attribute"]
+edit_url = f"{env("IDE")}/es-es/admin/layers/attribute/{attr_pk}/change/"
+# print(edit_url)
 
+# Obtener CSRF desde el formulario de edición del atributo
+csrf_token = getCsrfToken(session.get(edit_url))
+print(csrf_token)
+print(attr)
+print()
 
-# # Obtener CSRF desde el formulario de edición del atributo
-# edit_page = session.get(edit_url)
-# soup = BeautifulSoup(edit_page.text, "html.parser")
-# csrf_token = soup.find("input", {"name": "csrfmiddlewaretoken"})["value"]
+# Enviar POST con datos modificados
+dt = datetime.strptime(attr["last_stats_updated"], "%Y-%m-%dT%H:%M:%S.%fZ")
+data = {
+  "csrfmiddlewaretoken": csrf_token,
+  "dataset": dataset_id,
+  "attribute": attr_col,
+  "description": diccionario.get(attr_col)["Descripción"],
+  "attribute_label": diccionario.get(attr_col)["Alias"],
+  "attribute_type": attr["attribute_type"],
+  # "visible": true,
+  "visible": "on" if attr["visible"] else "off",
+  "display_order": attr["display_order"],
+  "featureinfo_type": attr["featureinfo_type"],
+  "count": attr["count"],
+  "min": attr["min"],
+  "max": attr["max"],
+  "average": attr["average"],
+  "median": attr["median"],
+  "stddev": attr["stddev"],
+  "sum": attr["sum"],
+  "unique_values": attr["unique_values"],
+  # "last_stats_updated": "2025-07-07T20:20:09Z"
+  "last_stats_updated_0": dt.strftime("%d-%m-%Y"),
+  "last_stats_updated_1": dt.strftime("%H:%M:%S"),
+  "initial-last_stats_updated_0": dt.strftime("%d-%m-%Y"),
+  "initial-last_stats_updated_1": dt.strftime("%H:%M:%S"),
+  "_continue": "Guardar+y+continuar+editando"
+}
+print(data)
+headers = { "Referer": edit_url }
 
-# # Enviar POST con datos modificados
-# data = {
-#   "csrfmiddlewaretoken": csrf_token,
-#   "dataset": "4926",
-#   "attribute": "pohcj60ym",
-#   "description": "des",
-#   "attribute_label": "eti",
-#   "attribute_type": "xsd:double",
-#   # "visible": true,
-#   "visible": "on",
-#   "display_order": "109",
-#   "featureinfo_type": "type_property",
-#   "count": "1",
-#   "min": "NA",
-#   "max": "NA",
-#   "average": "NA",
-#   "median": "NA",
-#   "stddev": "NA",
-#   "sum": "NA",
-#   "unique_values": "NA",
-#   # "last_stats_updated": "2025-07-07T20:20:09Z"
-#   "last_stats_updated_0": "07/07/2025",
-#   "last_stats_updated_1": "20:20:09",
-#   "initial-last_stats_updated_0": "07/07/2025",
-#   "initial-last_stats_updated_1": "20:20:09",
-#   "_continue": "Guardar+y+continuar+editando"
-# }
-
-# headers = {
-#   "Referer": edit_url
-# }
-
-# post = session.post(edit_url, data=data, headers=headers)
-# print(f"Atributo {attr_id}: {post.status_code}")
-# print("Respuesta:", post.url)
+post = session.post(edit_url, data=data, headers=headers)
+print(f"Atributo {attr_pk}: {post.status_code}")
+print("Respuesta:", post.url)

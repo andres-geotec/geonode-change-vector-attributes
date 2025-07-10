@@ -5,6 +5,11 @@ from os import getenv as env
 
 load_dotenv('.env')
 
+def getCsrfToken(page):
+  # page = session.get(url)
+  soup = BeautifulSoup(page.text, "html.parser")
+  return soup.find("input", {"name": "csrfmiddlewaretoken"})["value"]
+
 def login():
   """
   Inicia sesión en GeoNode y devuelve una sesión autenticada.
@@ -15,9 +20,7 @@ def login():
   login_url = f"{env("IDE")}/account/login/"
 
   # Obtener CSRF token desde el login
-  login_page = session.get(login_url)
-  soup = BeautifulSoup(login_page.text, "html.parser")
-  csrf_token = soup.find("input", {"name": "csrfmiddlewaretoken"})["value"]
+  csrf_token = getCsrfToken(session.get(login_url))
 
   # Login
   payload = {
